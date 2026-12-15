@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitBounty — AI-Verified Open-Source PR Escrow on GenLayer</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1a2438;
+      --border: #28354f;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #0f292e 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo-badge {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--emerald), var(--sky));
+      display: grid; place-items: center; font-weight: 800; color: #051316; font-size: 16px;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .wallet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    select, input, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 13px; width: 100%; font-family: inherit;
+    }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--emerald); }
+    button {
+      background: linear-gradient(135deg, var(--emerald), var(--sky));
+      color: #041315; border: none; border-radius: 8px; padding: 10px 16px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.ok { background: var(--emerald); }
+    .grid-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--emerald); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px;
+    }
+    .tab.active {
+      background: rgba(16, 185, 129, 0.14); color: var(--emerald); border-color: var(--emerald);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    pre {
+      background: #060911; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 12px; color: #cbd5e1; margin: 12px 0 0;
+    }
+    .tx-box {
+      border-left: 3px solid var(--sky); background: rgba(56, 189, 248, 0.07);
+      padding: 12px 14px; border-radius: 8px; margin-top: 14px; font-size: 13px;
+    }
+    .tx-box.err { border-left-color: var(--red); background: rgba(239, 68, 68, 0.08); }
+    .tx-box.ok { border-left-color: var(--emerald); background: rgba(16, 185, 129, 0.08); }
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo-badge">GB</div>
+        <div>
+          <h1>GitBounty</h1>
+          <p class="subtitle">AI-Verified Open-Source Issue &amp; PR Bounty Escrow on GenLayer</p>
+        </div>
+      </div>
+      <div class="wallet-bar">
+        <select id="networkSelect" style="width:auto">
+          <option value="studionet">GenLayer Studio (studionet)</option>
+          <option value="testnetBradbury">Testnet Bradbury</option>
+          <option value="testnetClarke">Testnet Clarke</option>
+        </select>
+        <span class="pill"><span class="dot" id="walletDot"></span><span id="walletStatus">Not connected</span></span>
+        <button id="connectBtn">Connect Wallet</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="form-grid" style="align-items:end">
+        <div class="field" style="grid-column: span 2;">
+          <label>Deployed GitBounty Contract Address</label>
+          <input id="contractAddress" value="0x5daFAb8259dAF6AA0679fD3b758A6091Be81699F" />
+        </div>
+        <div class="field">
+          <button class="secondary" id="refreshStatsBtn" style="width:100%">Refresh Stats</button>
+        </div>
+        <div class="field">
+          <a id="explorerLink" href="https://explorer-studio.genlayer.com/address/0x5daFAb8259dAF6AA0679fD3b758A6091Be81699F" target="_blank" rel="noopener">
+            <button class="secondary" type="button" style="width:100%">View on Explorer ↗</button>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-stats">
+      <div class="stat-card"><div class="stat-label">Total Bounties</div><div class="stat-val" id="statBounties">—</div></div>
+      <div class="stat-card"><div class="stat-label">Verified &amp; Approved</div><div class="stat-val" id="statVerified">—</div></div>
+      <div class="stat-card"><div class="stat-label">Total Paid (wei)</div><div class="stat-val" id="statPaid">—</div></div>
+      <div class="stat-card"><div class="stat-label">Your Claimable (wei)</div><div class="stat-val" id="statClaimable">—</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="inspect">1. Inspect Bounty (Read)</button>
+      <button class="tab" data-tab="create">2. Post Bounty</button>
+      <button class="tab" data-tab="verify">3. Verify PR (AI + GitHub API)</button>
+      <button class="tab" data-tab="payout">4. Withdraw / Cancel</button>
+    </div>
+
+    <section class="card tab-panel" id="panel-inspect">
+      <h2>Inspect Bounty &amp; Claimable Balance</h2>
+      <div class="form-grid">
+        <div class="field"><label>Bounty ID</label><input id="inspectBountyId" placeholder="e.g. fix-ci-bounty-1" /></div>
+        <div class="field"><label>Account Address</label><input id="inspectAccount" placeholder="0x..." /></div>
+      </div>
+      <div class="actions">
+        <button id="btnGetBounty">Get Bounty</button>
+        <button class="secondary" id="btnGetClaimable">Get Claimable Balance</button>
+      </div>
+      <pre id="readOutput">Query live bounty state from GenLayer...</pre>
+    </section>
+
+    <section class="card tab-panel hidden" id="panel-create">
+      <h2>
+        <span>Post &amp; Fund a GitHub Bounty</span>
+        <button class="secondary" type="button" id="fillDemoBtn">Fill Demo Values</button>
+      </h2>
+      <div class="form-grid">
+        <div class="field"><label>Bounty ID (2-64 chars)</label><input id="cId" placeholder="oss-bounty-1" /></div>
+        <div class="field"><label>GitHub Repo (owner/name)</label><input id="cRepo" placeholder="octocat/Hello-World" /></div>
+        <div class="field"><label>GitHub Issue URL</label><input id="cIssue" placeholder="https://github.com/octocat/Hello-World/issues/1" /></div>
+        <div class="field"><label>Reward Deposit (GEN)</label><input id="cReward" type="number" step="0.001" value="0.01" /></div>
+        <div class="field full"><label>Acceptance Criteria</label><textarea id="cCriteria" rows="2" placeholder="PR must be merged and resolve the issue cleanly."></textarea></div>
+      </div>
+      <div class="actions">
+        <button id="btnCreateBounty">Create Bounty (Payable)</button>
+      </div>
+    </section>
+
+    <section class="card tab-panel hidden" id="panel-verify">
+      <h2>Verify GitHub Pull Request via GenLayer Consensus</h2>
+      <div class="form-grid">
+        <div class="field"><label>Bounty ID</label><input id="vId" placeholder="oss-bounty-1" /></div>
+        <div class="field"><label>Pull Request Number</label><input id="vPr" type="number" min="1" placeholder="42" /></div>
+        <div class="field"><label>Contributor Payout Address</label><input id="vContributor" placeholder="0x..." /></div>
+      </div>
+      <div class="actions">
+        <button id="btnVerifyPr">Verify PR &amp; Judge Criteria</button>
+      </div>
+    </section>
+
+    <section class="card tab-panel hidden" id="panel-payout">
+      <h2>Withdraw Rewards or Cancel Open Bounty</h2>
+      <div class="form-grid">
+        <div class="field"><label>Bounty ID (for cancel_bounty)</label><input id="pId" placeholder="oss-bounty-1" /></div>
+      </div>
+      <div class="actions">
+        <button id="btnWithdraw">Withdraw Claimable GEN</button>
+        <button class="secondary" id="btnCancel">Cancel Open Bounty (Creator Only)</button>
+      </div>
+    </section>
+
+    <div id="txLifecycleBox" class="tx-box hidden"></div>
+  </div>
+
+  <script type="module">
+    import { createClient, isSuccessful } from 'https://esm.sh/genlayer-js';
+    import { studionet, testnetBradbury, testnetClarke } from 'https://esm.sh/genlayer-js/chains';
+
+    const CHAINS = { studionet, testnetBradbury, testnetClarke };
+    let account = null;
+    let walletClient = null;
+    const $ = (id) => document.getElementById(id);
+    const getChainKey = () => $('networkSelect').value;
+    const getChain = () => CHAINS[getChainKey()] || studionet;
+    const getAddress = () => $('contractAddress').value.trim();
+    const getReadClient = () => createClient({ chain: getChain() });
+
+    function showRead(data) {
+      $('readOutput').textContent = typeof data === 'string' ? data : JSON.stringify(data, (_, v) => typeof v === 'bigint' ? v.toString() : v, 2);
+    }
+
+    function setTxStatus(html, type = 'info') {
+      const box = $('txLifecycleBox');
+      box.className = 'tx-box' + (type === 'ok' ? ' ok' : type === 'err' ? ' err' : '');
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    }
+
+    function genToWei(genStr) {
+      const num = Number(genStr || 0);
+      if (!Number.isFinite(num) || num < 0) return 0n;
+      return BigInt(Math.round(num * 1e9)) * 1000000000n;
+    }
+
+    async function refreshStats() {
+      try {
+        const client = getReadClient();
+        const stats = await client.readContract({ address: getAddress(), functionName: 'get_stats', args: [] });
+        $('statBounties').textContent = stats?.total_bounties ?? '0';
+        $('statVerified').textContent = stats?.total_verified ?? '0';
+        $('statPaid').textContent = stats?.total_paid_wei ?? '0';
+        if (account) {
+          const c = await client.readContract({ address: getAddress(), functionName: 'get_claimable', args: [account] });
+          $('statClaimable').textContent = String(c ?? '0');
+        }
+      } catch (e) { console.warn(e); }
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) { alert('Please install MetaMask or OKX Wallet.'); return; }
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      account = accounts[0];
+      walletClient = createClient({ chain: getChain(), account, provider: window.ethereum });
+      await walletClient.connect(getChainKey());
+      $('walletDot').classList.add('ok');
+      $('walletStatus').textContent = account.slice(0, 6) + '...' + account.slice(-4);
+      $('inspectAccount').value = account;
+      if (!$('vContributor').value) $('vContributor').value = account;
+      await refreshStats();
+    }
+
+    async function executeWrite(functionName, args, value = 0n) {
+      if (!walletClient || !account) await connectWallet();
+      const params = { address: getAddress(), functionName, args, ...(value > 0n ? { value } : {}) };
+      setTxStatus(`<strong>1/3 Estimating fees &amp; awaiting wallet signature</strong> for <code>${functionName}</code>...`);
+      try {
+        let fees;
+        try {
+          const est = await walletClient.estimateTransactionFeesForWrite(params);
+          if (est && est.feeValue !== undefined) fees = { distribution: est.distribution, feeValue: est.feeValue };
+        } catch (_) {}
+        const txHash = await walletClient.writeContract(fees ? { ...params, fees } : params);
+        const explorerTx = `https://explorer-studio.genlayer.com/transactions/${txHash}`;
+        setTxStatus(`<strong>2/3 Submitted!</strong> Tx: <a href="${explorerTx}" target="_blank" rel="noopener">${txHash}</a><br/>Waiting for consensus decision...`);
+        const readClient = getReadClient();
+        const decided = await readClient.waitForDecision({ hash: txHash });
+        setTxStatus(`<strong>3/3 Decision materialized (${decided.statusName || 'DECIDED'}).</strong> Waiting for finalization... <a href="${explorerTx}" target="_blank" rel="noopener">View Tx ↗</a>`);
+        const finalReceipt = await readClient.waitForFinalization({ hash: txHash });
+        const ok = isSuccessful(finalReceipt);
+        setTxStatus(`<strong>${ok ? 'Finalized &amp; Succeeded' : 'Finalized with Error'}:</strong> ${finalReceipt.txExecutionResultName || finalReceipt.statusName} — <a href="${explorerTx}" target="_blank" rel="noopener">${txHash}</a>`, ok ? 'ok' : 'err');
+        await refreshStats();
+      } catch (err) {
+        setTxStatus(`<strong>Transaction failed:</strong> ${err?.message || err}`, 'err');
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('active');
+        $('panel-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    $('connectBtn').addEventListener('click', connectWallet);
+    $('refreshStatsBtn').addEventListener('click', refreshStats);
+    $('contractAddress').addEventListener('input', () => {
+      $('explorerLink').href = `https://explorer-studio.genlayer.com/address/${getAddress()}`;
+    });
+
+    $('btnGetBounty').addEventListener('click', async () => {
+      try { showRead(await getReadClient().readContract({ address: getAddress(), functionName: 'get_bounty', args: [$('inspectBountyId').value.trim()] })); }
+      catch (e) { showRead('Error: ' + (e?.message || e)); }
+    });
+    $('btnGetClaimable').addEventListener('click', async () => {
+      try { showRead(await getReadClient().readContract({ address: getAddress(), functionName: 'get_claimable', args: [$('inspectAccount').value.trim() || account] })); }
+      catch (e) { showRead('Error: ' + (e?.message || e)); }
+    });
+
+    $('fillDemoBtn').addEventListener('click', () => {
+      $('cId').value = 'demo-bounty-' + Math.floor(Date.now() / 1000).toString().slice(-4);
+      $('cRepo').value = 'Rs0024/genlayer-sla-escrow';
+      $('cIssue').value = 'https://github.com/Rs0024/genlayer-sla-escrow/issues/1';
+      $('cReward').value = '0.01';
+      $('cCriteria').value = 'Pull request must be merged and add clean documentation or tests.';
+    });
+
+    $('btnCreateBounty').addEventListener('click', () => executeWrite('create_bounty', [
+      $('cId').value.trim(), $('cRepo').value.trim(), $('cIssue').value.trim(), $('cCriteria').value.trim()
+    ], genToWei($('cReward').value)));
+
+    $('btnVerifyPr').addEventListener('click', () => executeWrite('verify_pr', [
+      $('vId').value.trim(), Number($('vPr').value), $('vContributor').value.trim()
+    ]));
+
+    $('btnWithdraw').addEventListener('click', () => executeWrite('withdraw', []));
+    $('btnCancel').addEventListener('click', () => executeWrite('cancel_bounty', [$('pId').value.trim()]));
+
+    refreshStats();
+  </script>
+</body>
+</html>
